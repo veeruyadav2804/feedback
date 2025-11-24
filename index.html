@@ -1,0 +1,1284 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduFeedback - Student Feedback System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @keyframes slideIn {
+            from { transform: translateX(-100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-in { animation: slideIn 0.3s ease-out; }
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .hover-scale {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .hover-scale:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+        .star-rating {
+            display: flex;
+            gap: 5px;
+            font-size: 24px;
+        }
+        .star-rating .star {
+            cursor: pointer;
+            color: #ddd;
+            transition: color 0.2s;
+        }
+        .star-rating .star.active,
+        .star-rating .star.hover {
+            color: #fbbf24;
+        }
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            animation: slideIn 0.3s ease-out;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease-out;
+        }
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        .sidebar-item {
+            transition: all 0.3s ease;
+        }
+        .sidebar-item:hover {
+            background: linear-gradient(90deg, #4f46e5 0%, #6366f1 100%);
+            padding-left: 2rem;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <!-- Notification Container -->
+    <div id="notificationContainer"></div>
+
+    <!-- Login Page -->
+    <div id="loginPage" class="min-h-screen flex items-center justify-center p-4">
+        <div class="glass-effect rounded-2xl shadow-2xl p-8 w-full max-w-md fade-in">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full mb-4">
+                    <i class="fas fa-graduation-cap text-white text-3xl"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800">EduFeedback</h1>
+                <p class="text-gray-600 mt-2">Student Feedback Management System</p>
+            </div>
+
+            <form id="loginForm" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                    <input type="email" id="email" required 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                           placeholder="Enter your email">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                    <input type="password" id="password" required 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                           placeholder="Enter your password">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Login As</label>
+                    <select id="userType" required 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                        <option value="">Select Role</option>
+                        <option value="admin">Admin (Instructor/Institution)</option>
+                        <option value="student">Student</option>
+                    </select>
+                </div>
+                <button type="submit" 
+                        class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white py-3 rounded-lg font-semibold hover:from-indigo-600 hover:to-purple-700 transition transform hover:scale-105">
+                    Login
+                </button>
+            </form>
+
+            <div class="mt-6 p-4 bg-blue-50 rounded-lg">
+                <p class="text-sm text-blue-800 font-medium mb-2">Demo Credentials:</p>
+                <p class="text-xs text-blue-700"><strong>Admin:</strong> admin@edu.com / admin123</p>
+                <p class="text-xs text-blue-700"><strong>Student:</strong> student@edu.com / student123</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="adminDashboard" class="hidden">
+        <div class="flex h-screen">
+            <!-- Sidebar -->
+            <div class="w-64 bg-gradient-to-b from-indigo-600 to-purple-700 text-white">
+                <div class="p-6">
+                    <div class="flex items-center space-x-3 mb-8">
+                        <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center">
+                            <i class="fas fa-user-tie text-indigo-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <p class="font-semibold">Admin User</p>
+                            <p class="text-xs opacity-75">admin@edu.com</p>
+                        </div>
+                    </div>
+                    <nav class="space-y-2">
+                        <button onclick="showAdminSection('overview')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg hover:bg-white hover:bg-opacity-20 transition">
+                            <i class="fas fa-chart-line mr-3"></i> Overview
+                        </button>
+                        <button onclick="showAdminSection('createForm')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg hover:bg-white hover:bg-opacity-20 transition">
+                            <i class="fas fa-plus-circle mr-3"></i> Create Form
+                        </button>
+                        <button onclick="showAdminSection('manageForms')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg hover:bg-white hover:bg-opacity-20 transition">
+                            <i class="fas fa-list mr-3"></i> Manage Forms
+                        </button>
+                        <button onclick="showAdminSection('analytics')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg hover:bg-white hover:bg-opacity-20 transition">
+                            <i class="fas fa-chart-bar mr-3"></i> Analytics
+                        </button>
+                        <button onclick="showAdminSection('reports')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg hover:bg-white hover:bg-opacity-20 transition">
+                            <i class="fas fa-file-alt mr-3"></i> Reports
+                        </button>
+                        <button onclick="logout()" class="sidebar-item w-full text-left px-4 py-3 rounded-lg hover:bg-white hover:bg-opacity-20 transition mt-8">
+                            <i class="fas fa-sign-out-alt mr-3"></i> Logout
+                        </button>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="flex-1 overflow-y-auto">
+                <!-- Overview Section -->
+                <div id="adminOverview" class="tab-content active p-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6">Dashboard Overview</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white rounded-xl shadow-lg p-6 hover-scale">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-users text-blue-600 text-xl"></i>
+                                </div>
+                                <span class="text-sm text-gray-500">+12%</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-800">1,234</h3>
+                            <p class="text-gray-600 text-sm">Total Students</p>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-lg p-6 hover-scale">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-clipboard-list text-green-600 text-xl"></i>
+                                </div>
+                                <span class="text-sm text-gray-500">+8%</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-800">456</h3>
+                            <p class="text-gray-600 text-sm">Feedback Submitted</p>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-lg p-6 hover-scale">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-star text-purple-600 text-xl"></i>
+                                </div>
+                                <span class="text-sm text-green-500">+5%</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-800">4.5</h3>
+                            <p class="text-gray-600 text-sm">Average Rating</p>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-lg p-6 hover-scale">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-book text-orange-600 text-xl"></i>
+                                </div>
+                                <span class="text-sm text-gray-500">+3</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-800">12</h3>
+                            <p class="text-gray-600 text-sm">Active Courses</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-xl shadow-lg p-6">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4">Recent Feedback</h3>
+                            <div class="space-y-3">
+                                <div class="p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition cursor-pointer">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                                <p class="font-semibold text-gray-800">Frontend Development</p>
+                                            <p class="text-sm text-gray-600">Seetharam - 2 hours ago</p>
+                                            <div class="flex items-center mt-2">
+                                                <div class="star-rating text-sm">
+                                                    <i class="fas fa-star text-yellow-400"></i>
+                                                    <i class="fas fa-star text-yellow-400"></i>
+                                                    <i class="fas fa-star text-yellow-400"></i>
+                                                    <i class="fas fa-star text-yellow-400"></i>
+                                                    <i class="far fa-star text-gray-300"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <span class="px-3 py-1 bg-green-100 text-green-800 text-xs rounded-full">Positive</span>
+                                    </div>
+                                </div>
+                                <div class="p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition cursor-pointer">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <p class="font-semibold text-gray-800">Probability</p>
+                                            <p class="text-sm text-gray-600">Jane Smith - 5 hours ago</p>
+                                            <div class="flex items-center mt-2">
+                                                <div class="star-rating text-sm">
+                                                    <i class="fas fa-star text-yellow-400"></i>
+                                                    <i class="fas fa-star text-yellow-400"></i>
+                                                    <i class="fas fa-star text-yellow-400"></i>
+                                                    <i class="far fa-star text-gray-300"></i>
+                                                    <i class="far fa-star text-gray-300"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <span class="px-3 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full">Neutral</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-lg p-6">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4">Feedback Trends</h3>
+                            <canvas id="trendsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Create Form Section -->
+                <div id="adminCreateForm" class="tab-content p-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6">Create Feedback Form</h2>
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <form id="createForm" class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Form Title</label>
+                                <input type="text" id="formTitle" required 
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                                       placeholder="e.g., Mid-Semester Course Feedback">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Target Course</label>
+                                <select id="targetCourse" required 
+                                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                                    <option value="">Select Course</option>
+                                    <option value="FD">Frontend Development</option>
+                                    <option value="OOPS">Object Oriented Programming</option>
+                                    <option value="PROB">Probability</option>
+                                    <option value="DBMS">Database Management Systems</option>
+                                    <option value="CN">Computer Network</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                                <textarea id="formDescription" rows="3" 
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                                          placeholder="Describe the purpose of this feedback form"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Questions</label>
+                                <div id="questionsContainer" class="space-y-4">
+                                    <div class="question-item p-4 border border-gray-200 rounded-lg">
+                                        <div class="flex justify-between items-start mb-3">
+                                            <input type="text" placeholder="Enter question" 
+                                                   class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                            <select class="ml-3 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                                <option value="rating">Rating Scale</option>
+                                                <option value="text">Text Input</option>
+                                                <option value="multiple">Multiple Choice</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="addQuestion()" 
+                                        class="mt-4 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
+                                    <i class="fas fa-plus mr-2"></i>Add Question
+                                </button>
+                            </div>
+                            <div class="flex space-x-4">
+                                <button type="submit" 
+                                        class="flex-1 bg-gradient-to-r from-indigo-500 to-purple-600 text-white py-3 rounded-lg font-semibold hover:from-indigo-600 hover:to-purple-700 transition">
+                                    Create Form
+                                </button>
+                                <button type="button" onclick="saveAsDraft()" 
+                                        class="px-6 py-3 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 transition">
+                                    Save as Draft
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Manage Forms Section -->
+                <div id="adminManageForms" class="tab-content p-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6">Manage Feedback Forms</h2>
+                    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                        <table class="w-full">
+                            <thead class="bg-gray-50 border-b">
+                                <tr>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Form Title</th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Course</th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Responses</th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                <tr class="hover:bg-gray-50 transition">
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div>
+                                            <p class="font-semibold text-gray-900">Mid-Semester Course Feedback</p>
+                                            <p class="text-sm text-gray-500">Created on Oct 15, 2024</p>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Frontend Development</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">45</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-3 py-1 bg-green-100 text-green-800 text-xs rounded-full">Active</span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                        <button class="text-indigo-600 hover:text-indigo-900 mr-3">View</button>
+                                        <button class="text-blue-600 hover:text-blue-900 mr-3">Edit</button>
+                                        <button class="text-red-600 hover:text-red-900">Delete</button>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-gray-50 transition">
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div>
+                                            <p class="font-semibold text-gray-900">Final Course Evaluation</p>
+                                            <p class="text-sm text-gray-500">Created on Sep 30, 2024</p>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Object Oriented Programming</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">67</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-3 py-1 bg-green-100 text-green-800 text-xs rounded-full">Active</span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                        <button class="text-indigo-600 hover:text-indigo-900 mr-3">View</button>
+                                        <button class="text-blue-600 hover:text-blue-900 mr-3">Edit</button>
+                                        <button class="text-red-600 hover:text-red-900">Delete</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Analytics Section -->
+                <div id="adminAnalytics" class="tab-content p-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6">Analytics & Insights</h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <div class="bg-white rounded-xl shadow-lg p-6">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4">Course Performance</h3>
+                            <canvas id="coursePerformanceChart"></canvas>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-lg p-6">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4">Feedback Distribution</h3>
+                            <canvas id="feedbackDistributionChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="bg-white rounded-xl shadow-lg p-6">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-4">Top Rated Courses</h3>
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-gray-600">Frontend Development</span>
+                                    <div class="flex items-center">
+                                        <span class="text-sm font-semibold mr-2">4.8</span>
+                                        <div class="star-rating text-xs">
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-gray-600">Computer Network</span>
+                                    <div class="flex items-center">
+                                        <span class="text-sm font-semibold mr-2">4.6</span>
+                                        <div class="star-rating text-xs">
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star-half-alt text-yellow-400"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-lg p-6">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-4">Areas for Improvement</h3>
+                            <div class="space-y-3">
+                                <div class="p-3 bg-red-50 rounded-lg">
+                                    <p class="text-sm font-medium text-red-800">Course Materials</p>
+                                    <p class="text-xs text-red-600">3.2 avg rating</p>
+                                </div>
+                                <div class="p-3 bg-yellow-50 rounded-lg">
+                                    <p class="text-sm font-medium text-yellow-800">Response Time</p>
+                                    <p class="text-xs text-yellow-600">3.8 avg rating</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-lg p-6">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-4">Student Engagement</h3>
+                            <div class="flex items-center justify-center">
+                                <svg class="w-32 h-32">
+                                    <circle cx="64" cy="64" r="56" stroke="#e5e7eb" stroke-width="12" fill="none"></circle>
+                                    <circle cx="64" cy="64" r="56" stroke="#6366f1" stroke-width="12" fill="none"
+                                            stroke-dasharray="351.86" stroke-dashoffset="70.37" class="progress-ring"></circle>
+                                </svg>
+                                <div class="absolute">
+                                    <p class="text-2xl font-bold text-gray-800">80%</p>
+                                    <p class="text-xs text-gray-600">Participation</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reports Section -->
+                <div id="adminReports" class="tab-content p-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6">Reports & Export</h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-xl shadow-lg p-6">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4">Generate Report</h3>
+                            <form class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Report Type</label>
+                                    <select class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                        <option>Course Summary Report</option>
+                                        <option>Instructor Performance Report</option>
+                                        <option>Student Satisfaction Report</option>
+                                        <option>Department Overview Report</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Time Period</label>
+                                    <select class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                        <option>Last 30 Days</option>
+                                        <option>Last 3 Months</option>
+                                        <option>Last 6 Months</option>
+                                        <option>Academic Year</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Format</label>
+                                    <div class="flex space-x-4">
+                                        <label class="flex items-center">
+                                            <input type="radio" name="format" value="pdf" checked class="mr-2">
+                                            <span>PDF</span>
+                                        </label>
+                                        <label class="flex items-center">
+                                            <input type="radio" name="format" value="excel" class="mr-2">
+                                            <span>Excel</span>
+                                        </label>
+                                        <label class="flex items-center">
+                                            <input type="radio" name="format" value="csv" class="mr-2">
+                                            <span>CSV</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="generateReport()" 
+                                        class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white py-3 rounded-lg font-semibold hover:from-indigo-600 hover:to-purple-700 transition">
+                                    <i class="fas fa-download mr-2"></i>Generate & Download
+                                </button>
+                            </form>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-lg p-6">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4">Recent Reports</h3>
+                            <div class="space-y-3">
+                                <div class="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition cursor-pointer">
+                                    <div class="flex justify-between items-center">
+                                        <div>
+                                            <p class="font-medium text-gray-800">Q3 2024 Course Summary</p>
+                                            <p class="text-sm text-gray-500">Generated on Oct 10, 2024</p>
+                                        </div>
+                                        <button class="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-lg hover:bg-indigo-200 transition">
+                                            <i class="fas fa-download"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition cursor-pointer">
+                                    <div class="flex justify-between items-center">
+                                        <div>
+                                            <p class="font-medium text-gray-800">Instructor Performance - Sept</p>
+                                            <p class="text-sm text-gray-500">Generated on Sep 30, 2024</p>
+                                        </div>
+                                        <button class="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-lg hover:bg-indigo-200 transition">
+                                            <i class="fas fa-download"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Dashboard -->
+    <div id="studentDashboard" class="hidden">
+        <div class="flex h-screen">
+            <!-- Sidebar -->
+            <div class="w-64 bg-gradient-to-b from-green-600 to-teal-700 text-white">
+                <div class="p-6">
+                    <div class="flex items-center space-x-3 mb-8">
+                        <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center">
+                            <i class="fas fa-user-graduate text-green-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <p class="font-semibold">Student User</p>
+                            <p class="text-xs opacity-75">student@edu.com</p>
+                        </div>
+                    </div>
+                    <nav class="space-y-2">
+                        <button onclick="showStudentSection('dashboard')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg hover:bg-white hover:bg-opacity-20 transition">
+                            <i class="fas fa-home mr-3"></i> Dashboard
+                        </button>
+                        <button onclick="showStudentSection('courses')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg hover:bg-white hover:bg-opacity-20 transition">
+                            <i class="fas fa-book-open mr-3"></i> My Courses
+                        </button>
+                        <button onclick="showStudentSection('feedback')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg hover:bg-white hover:bg-opacity-20 transition">
+                            <i class="fas fa-comment-dots mr-3"></i> Give Feedback
+                        </button>
+                        <button onclick="showStudentSection('history')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg hover:bg-white hover:bg-opacity-20 transition">
+                            <i class="fas fa-history mr-3"></i> Feedback History
+                        </button>
+                        <button onclick="showStudentSection('results')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg hover:bg-white hover:bg-opacity-20 transition">
+                            <i class="fas fa-chart-pie mr-3"></i> View Results
+                        </button>
+                        <button onclick="logout()" class="sidebar-item w-full text-left px-4 py-3 rounded-lg hover:bg-white hover:bg-opacity-20 transition mt-8">
+                            <i class="fas fa-sign-out-alt mr-3"></i> Logout
+                        </button>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="flex-1 overflow-y-auto">
+                <!-- Student Dashboard Section -->
+                <div id="studentDashboardSection" class="tab-content active p-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6">Welcome back, Student!</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="bg-white rounded-xl shadow-lg p-6 hover-scale">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-tasks text-green-600 text-xl"></i>
+                                </div>
+                                <span class="text-sm text-orange-500 font-semibold">3 Pending</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-800">5</h3>
+                            <p class="text-gray-600 text-sm">Feedback Forms</p>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-lg p-6 hover-scale">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-check-circle text-blue-600 text-xl"></i>
+                                </div>
+                                <span class="text-sm text-green-500">+2 This Week</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-800">12</h3>
+                            <p class="text-gray-600 text-sm">Completed Feedbacks</p>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-lg p-6 hover-scale">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-trophy text-purple-600 text-xl"></i>
+                                </div>
+                                <span class="text-sm text-gray-500">Top 10%</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-800">Active</h3>
+                            <p class="text-gray-600 text-sm">Contributor Status</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-xl shadow-lg p-6">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4">Pending Feedback</h3>
+                            <div class="space-y-3">
+                                <div class="p-4 bg-orange-50 rounded-lg hover:bg-orange-100 transition cursor-pointer" onclick="showFeedbackForm('FD')">
+                                    <div class="flex justify-between items-center">
+                                        <div>
+                                            <p class="font-semibold text-gray-800">Frontend Development - Mid-Semester Feedback</p>
+                                            <p class="text-sm text-gray-600">Due in 2 days</p>
+                                        </div>
+                                        <button class="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition">
+                                            Start
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="p-4 bg-yellow-50 rounded-lg hover:bg-yellow-100 transition cursor-pointer" onclick="showFeedbackForm('PROB')">
+                                    <div class="flex justify-between items-center">
+                                        <div>
+                                            <p class="font-semibold text-gray-800">Probability - Course Evaluation</p>
+                                            <p class="text-sm text-gray-600">Due in 5 days</p>
+                                        </div>
+                                        <button class="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition">
+                                            Start
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-lg p-6">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4">Recent Activity</h3>
+                            <div class="space-y-3">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-check text-green-600"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-gray-800">Completed feedback for Computer Network</p>
+                                        <p class="text-xs text-gray-500">2 hours ago</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-eye text-blue-600"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-gray-800">Viewed Object Oriented Programming results</p>
+                                        <p class="text-xs text-gray-500">Yesterday</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- My Courses Section -->
+                <div id="studentCourses" class="tab-content p-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6">My Courses</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="bg-white rounded-xl shadow-lg overflow-hidden hover-scale">
+                            <div class="h-32 bg-gradient-to-br from-blue-400 to-blue-600"></div>
+                            <div class="p-6">
+                                <h3 class="text-xl font-semibold text-gray-800 mb-2">Frontend Development</h3>
+                                <p class="text-sm text-gray-600 mb-4">Prof. Seetharam</p>
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="flex items-center">
+                                        <span class="text-sm font-medium mr-2">Rating:</span>
+                                        <div class="star-rating text-sm">
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="far fa-star text-gray-300"></i>
+                                        </div>
+                                    </div>
+                                    <span class="text-sm text-gray-500">4.2</span>
+                                </div>
+                                <button onclick="showFeedbackForm('FD')" class="w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition">
+                                    Give Feedback
+                                </button>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-lg overflow-hidden hover-scale">
+                            <div class="h-32 bg-gradient-to-br from-green-400 to-green-600"></div>
+                            <div class="p-6">
+                                <h3 class="text-xl font-semibold text-gray-800 mb-2">Probability</h3>
+                                <p class="text-sm text-gray-600 mb-4">Prof. Arpita Devi</p>
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="flex items-center">
+                                        <span class="text-sm font-medium mr-2">Rating:</span>
+                                        <div class="star-rating text-sm">
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                        </div>
+                                    </div>
+                                    <span class="text-sm text-gray-500">4.8</span>
+                                </div>
+                                <button onclick="showFeedbackForm('PROB')" class="w-full px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition">
+                                    Give Feedback
+                                </button>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-lg overflow-hidden hover-scale">
+                            <div class="h-32 bg-gradient-to-br from-purple-400 to-purple-600"></div>
+                            <div class="p-6">
+                                <h3 class="text-xl font-semibold text-gray-800 mb-2">Computer Network</h3>
+                                <p class="text-sm text-gray-600 mb-4">Prof. Ajaykumar</p>
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="flex items-center">
+                                        <span class="text-sm font-medium mr-2">Rating:</span>
+                                        <div class="star-rating text-sm">
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star-half-alt text-yellow-400"></i>
+                                            <i class="far fa-star text-gray-300"></i>
+                                        </div>
+                                    </div>
+                                    <span class="text-sm text-gray-500">3.5</span>
+                                </div>
+                                <button onclick="showFeedbackForm('CN')" class="w-full px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition">
+                                    Give Feedback
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feedback Form Section -->
+                <div id="studentFeedback" class="tab-content p-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6">Submit Feedback</h2>
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <form id="feedbackForm" class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Course</label>
+                                <select id="feedbackCourse" required 
+                                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                                    <option value="">Select Course</option>
+                                    <option value="FD">Frontend Development</option>
+                                    <option value="OOPS">Object Oriented Programming</option>
+                                    <option value="PROB">Probability</option>
+                                    <option value="DBMS">Database Management Systems</option>
+                                    <option value="CN">Computer Network</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Instructor Rating</label>
+                                <div class="star-rating" id="instructorRating">
+                                    <i class="fas fa-star star" data-rating="1"></i>
+                                    <i class="fas fa-star star" data-rating="2"></i>
+                                    <i class="fas fa-star star" data-rating="3"></i>
+                                    <i class="fas fa-star star" data-rating="4"></i>
+                                    <i class="fas fa-star star" data-rating="5"></i>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Course Content Rating</label>
+                                <div class="star-rating" id="contentRating">
+                                    <i class="fas fa-star star" data-rating="1"></i>
+                                    <i class="fas fa-star star" data-rating="2"></i>
+                                    <i class="fas fa-star star" data-rating="3"></i>
+                                    <i class="fas fa-star star" data-rating="4"></i>
+                                    <i class="fas fa-star star" data-rating="5"></i>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Learning Environment Rating</label>
+                                <div class="star-rating" id="environmentRating">
+                                    <i class="fas fa-star star" data-rating="1"></i>
+                                    <i class="fas fa-star star" data-rating="2"></i>
+                                    <i class="fas fa-star star" data-rating="3"></i>
+                                    <i class="fas fa-star star" data-rating="4"></i>
+                                    <i class="fas fa-star star" data-rating="5"></i>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">What did you like most about this course?</label>
+                                <textarea id="positiveFeedback" rows="4" 
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                          placeholder="Share your positive experiences..."></textarea>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">What could be improved?</label>
+                                <textarea id="improvementFeedback" rows="4" 
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                          placeholder="Suggestions for improvement..."></textarea>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Additional Comments</label>
+                                <textarea id="additionalComments" rows="3" 
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                          placeholder="Any other feedback..."></textarea>
+                            </div>
+
+                            <div class="flex space-x-4">
+                                <button type="submit" 
+                                        class="flex-1 bg-gradient-to-r from-green-500 to-teal-600 text-white py-3 rounded-lg font-semibold hover:from-green-600 hover:to-teal-700 transition">
+                                    Submit Feedback
+                                </button>
+                                <button type="button" onclick="saveFeedbackDraft()" 
+                                        class="px-6 py-3 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 transition">
+                                    Save Draft
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Feedback History Section -->
+                <div id="studentHistory" class="tab-content p-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6">Feedback History</h2>
+                    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                        <table class="w-full">
+                            <thead class="bg-gray-50 border-b">
+                                <tr>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Course</th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rating</th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                <tr class="hover:bg-gray-50 transition">
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Oct 20, 2024</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">FD</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="star-rating text-sm">
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-3 py-1 bg-green-100 text-green-800 text-xs rounded-full">Submitted</span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                        <button class="text-green-600 hover:text-green-900">View</button>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-gray-50 transition">
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Oct 15, 2024</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">PROB</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="star-rating text-sm">
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="fas fa-star text-yellow-400"></i>
+                                            <i class="far fa-star text-gray-300"></i>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-3 py-1 bg-green-100 text-green-800 text-xs rounded-full">Submitted</span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                        <button class="text-green-600 hover:text-green-900">View</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- View Results Section -->
+                <div id="studentResults" class="tab-content p-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6">Aggregated Feedback Results</h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <div class="bg-white rounded-xl shadow-lg p-6">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4">Course Ratings Overview</h3>
+                            <canvas id="studentRatingsChart"></canvas>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-lg p-6">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4">Feedback Categories</h3>
+                            <canvas id="studentCategoriesChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">Course-wise Performance</h3>
+                        <div class="space-y-4">
+                            <div class="p-4 border border-gray-200 rounded-lg">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="font-semibold text-gray-800">Frontend Development</span>
+                                    <span class="text-sm font-medium text-gray-600">4.2/5.0</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div class="bg-blue-500 h-2 rounded-full" style="width: 84%"></div>
+                                </div>
+                                <p class="text-sm text-gray-600 mt-2">Based on 45 feedback submissions</p>
+                            </div>
+                            <div class="p-4 border border-gray-200 rounded-lg">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="font-semibold text-gray-800">Probability</span>
+                                    <span class="text-sm font-medium text-gray-600">4.8/5.0</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div class="bg-green-500 h-2 rounded-full" style="width: 96%"></div>
+                                </div>
+                                <p class="text-sm text-gray-600 mt-2">Based on 32 feedback submissions</p>
+                            </div>
+                            <div class="p-4 border border-gray-200 rounded-lg">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="font-semibold text-gray-800">Computer Network</span>
+                                    <span class="text-sm font-medium text-gray-600">3.5/5.0</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div class="bg-yellow-500 h-2 rounded-full" style="width: 70%"></div>
+                                </div>
+                                <p class="text-sm text-gray-600 mt-2">Based on 28 feedback submissions</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize data storage
+        let currentUser = null;
+        let feedbackData = JSON.parse(localStorage.getItem('feedbackData')) || [];
+        let formsData = JSON.parse(localStorage.getItem('formsData')) || [];
+
+        // Login functionality
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const userType = document.getElementById('userType').value;
+
+            // Demo authentication
+            if (userType === 'admin' && email === 'admin@edu.com' && password === 'admin123') {
+                currentUser = { type: 'admin', email: email };
+                showNotification('Welcome Admin!', 'success');
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('adminDashboard').classList.remove('hidden');
+                initializeAdminCharts();
+            } else if (userType === 'student' && email === 'student@edu.com' && password === 'student123') {
+                currentUser = { type: 'student', email: email };
+                showNotification('Welcome Student!', 'success');
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('studentDashboard').classList.remove('hidden');
+                initializeStudentCharts();
+            } else {
+                showNotification('Invalid credentials. Please try demo credentials.', 'error');
+            }
+        });
+
+        // Notification system
+        function showNotification(message, type = 'info') {
+            const container = document.getElementById('notificationContainer');
+            const notification = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+            
+            notification.className = `notification ${bgColor} text-white px-6 py-4 rounded-lg shadow-lg flex items-center space-x-3`;
+            notification.innerHTML = `
+                <i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle'}"></i>
+                <span>${message}</span>
+            `;
+            
+            container.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideIn 0.3s ease-out reverse';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        // Admin section navigation
+        function showAdminSection(section) {
+            document.querySelectorAll('#adminDashboard .tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.getElementById('admin' + section.charAt(0).toUpperCase() + section.slice(1)).classList.add('active');
+            
+            if (section === 'analytics') {
+                initializeAnalyticsCharts();
+            }
+        }
+
+        // Student section navigation
+        function showStudentSection(section) {
+            document.querySelectorAll('#studentDashboard .tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.getElementById('student' + section.charAt(0).toUpperCase() + section.slice(1) + 'Section').classList.add('active');
+            
+            if (section === 'results') {
+                initializeStudentCharts();
+            }
+        }
+
+        // Star rating functionality
+        document.querySelectorAll('.star-rating').forEach(rating => {
+            const stars = rating.querySelectorAll('.star');
+            let selectedRating = 0;
+
+            stars.forEach(star => {
+                star.addEventListener('click', function() {
+                    selectedRating = parseInt(this.dataset.rating);
+                    updateStars(selectedRating);
+                });
+
+                star.addEventListener('mouseenter', function() {
+                    const hoverRating = parseInt(this.dataset.rating);
+                    updateStars(hoverRating);
+                });
+            });
+
+            rating.addEventListener('mouseleave', function() {
+                updateStars(selectedRating);
+            });
+
+            function updateStars(rating) {
+                stars.forEach((star, index) => {
+                    if (index < rating) {
+                        star.classList.add('active');
+                    } else {
+                        star.classList.remove('active');
+                    }
+                });
+            }
+        });
+
+        // Form creation
+        function addQuestion() {
+            const container = document.getElementById('questionsContainer');
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'question-item p-4 border border-gray-200 rounded-lg fade-in';
+            questionDiv.innerHTML = `
+                <div class="flex justify-between items-start mb-3">
+                    <input type="text" placeholder="Enter question" 
+                           class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                    <select class="ml-3 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        <option value="rating">Rating Scale</option>
+                        <option value="text">Text Input</option>
+                        <option value="multiple">Multiple Choice</option>
+                    </select>
+                    <button type="button" onclick="this.closest('.question-item').remove()" 
+                            class="ml-3 px-3 py-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(questionDiv);
+        }
+
+        // Create form submission
+        document.getElementById('createForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = {
+                title: document.getElementById('formTitle').value,
+                course: document.getElementById('targetCourse').value,
+                description: document.getElementById('formDescription').value,
+                created: new Date().toISOString()
+            };
+            formsData.push(formData);
+            localStorage.setItem('formsData', JSON.stringify(formsData));
+            showNotification('Feedback form created successfully!', 'success');
+            this.reset();
+            showAdminSection('manageForms');
+        });
+
+        // Feedback form submission
+        document.getElementById('feedbackForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const feedback = {
+                course: document.getElementById('feedbackCourse').value,
+                instructorRating: document.querySelectorAll('#instructorRating .active').length,
+                contentRating: document.querySelectorAll('#contentRating .active').length,
+                environmentRating: document.querySelectorAll('#environmentRating .active').length,
+                positive: document.getElementById('positiveFeedback').value,
+                improvement: document.getElementById('improvementFeedback').value,
+                additional: document.getElementById('additionalComments').value,
+                date: new Date().toISOString(),
+                student: currentUser.email
+            };
+            feedbackData.push(feedback);
+            localStorage.setItem('feedbackData', JSON.stringify(feedbackData));
+            showNotification('Feedback submitted successfully!', 'success');
+            this.reset();
+            showStudentSection('history');
+        });
+
+        // Show feedback form
+        function showFeedbackForm(course) {
+            document.getElementById('feedbackCourse').value = course;
+            showStudentSection('feedback');
+        }
+
+        // Generate report
+        function generateReport() {
+            showNotification('Report generated successfully! Download will start shortly.', 'success');
+        }
+
+        // Save as draft
+        function saveAsDraft() {
+            showNotification('Form saved as draft!', 'info');
+        }
+
+        // Save feedback draft
+        function saveFeedbackDraft() {
+            showNotification('Feedback saved as draft!', 'info');
+        }
+
+        // Logout
+        function logout() {
+            currentUser = null;
+            document.getElementById('loginPage').classList.remove('hidden');
+            document.getElementById('adminDashboard').classList.add('hidden');
+            document.getElementById('studentDashboard').classList.add('hidden');
+            showNotification('Logged out successfully!', 'success');
+        }
+
+        // Initialize charts
+        function initializeAdminCharts() {
+            // Trends Chart
+            const trendsCtx = document.getElementById('trendsChart');
+            if (trendsCtx) {
+                new Chart(trendsCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                        datasets: [{
+                            label: 'Feedback Count',
+                            data: [65, 78, 90, 81, 96, 105],
+                            borderColor: 'rgb(99, 102, 241)',
+                            backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            }
+        }
+
+        function initializeAnalyticsCharts() {
+            // Course Performance Chart
+            const courseCtx = document.getElementById('coursePerformanceChart');
+            if (courseCtx) {
+                new Chart(courseCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Frontend Development', 'OOPS', 'Probability', 'DBMS', 'Computer Network'],
+                        datasets: [{
+                            label: 'Average Rating',
+                            data: [4.2, 3.8, 4.8, 4.1, 3.5],
+                            backgroundColor: 'rgba(99, 102, 241, 0.8)'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: { beginAtZero: true, max: 5 }
+                        }
+                    }
+                });
+            }
+
+            // Feedback Distribution Chart
+            const distCtx = document.getElementById('feedbackDistributionChart');
+            if (distCtx) {
+                new Chart(distCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['5 Stars', '4 Stars', '3 Stars', '2 Stars', '1 Star'],
+                        datasets: [{
+                            data: [35, 30, 20, 10, 5],
+                            backgroundColor: [
+                                'rgba(34, 197, 94, 0.8)',
+                                'rgba(59, 130, 246, 0.8)',
+                                'rgba(251, 191, 36, 0.8)',
+                                'rgba(251, 146, 60, 0.8)',
+                                'rgba(239, 68, 68, 0.8)'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true
+                    }
+                });
+            }
+        }
+
+        function initializeStudentCharts() {
+            // Student Ratings Chart
+            const ratingsCtx = document.getElementById('studentRatingsChart');
+            if (ratingsCtx) {
+                new Chart(ratingsCtx, {
+                    type: 'radar',
+                    data: {
+                        labels: ['Instructor', 'Content', 'Environment', 'Resources', 'Assessment'],
+                        datasets: [{
+                            label: 'Current Semester',
+                            data: [4.2, 4.5, 4.0, 3.8, 4.1],
+                            borderColor: 'rgb(34, 197, 94)',
+                            backgroundColor: 'rgba(34, 197, 94, 0.2)'
+                        }, {
+                            label: 'Previous Semester',
+                            data: [3.8, 4.0, 3.5, 3.6, 3.9],
+                            borderColor: 'rgb(156, 163, 175)',
+                            backgroundColor: 'rgba(156, 163, 175, 0.2)'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            r: { beginAtZero: true, max: 5 }
+                        }
+                    }
+                });
+            }
+
+            // Student Categories Chart
+            const categoriesCtx = document.getElementById('studentCategoriesChart');
+            if (categoriesCtx) {
+                new Chart(categoriesCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Excellent', 'Good', 'Average', 'Below Average', 'Poor'],
+                        datasets: [{
+                            data: [25, 35, 25, 10, 5],
+                            backgroundColor: [
+                                'rgba(34, 197, 94, 0.8)',
+                                'rgba(59, 130, 246, 0.8)',
+                                'rgba(251, 191, 36, 0.8)',
+                                'rgba(251, 146, 60, 0.8)',
+                                'rgba(239, 68, 68, 0.8)'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true
+                    }
+                });
+            }
+        }
+
+        // Initialize sample data if empty
+        if (feedbackData.length === 0) {
+            feedbackData = [
+                {
+                    course: 'FD',
+                    instructorRating: 5,
+                    contentRating: 4,
+                    environmentRating: 4,
+                    positive: 'Great instructor, very helpful',
+                    improvement: 'More practical examples would be helpful',
+                    date: new Date().toISOString(),
+                    student: 'student@edu.com'
+                }
+            ];
+            localStorage.setItem('feedbackData', JSON.stringify(feedbackData));
+        }
+    </script>
+</body>
+</html>
